@@ -942,6 +942,10 @@ def main():
         return
 
     if "--wake-or-task" in args and platform.system() == "Windows":
+        try:
+            ctypes.windll.kernel32.CloseHandle(mutex)
+        except Exception:
+            pass
         SHOW_FLAG_PATH.write_text("show", encoding="utf-8")
         subprocess.run(
             ["schtasks", "/run", "/tn", "MyRemoteHub_AutoStart"],
