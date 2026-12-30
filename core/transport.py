@@ -117,6 +117,15 @@ class TailscaleProvider(TransportProvider):
     def __init__(self):
         self._running = False
 
+    @staticmethod
+    def _hidden_kwargs() -> dict:
+        if platform.system() != "Windows":
+            return {}
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        si.wShowWindow = 0
+        return {"creationflags": subprocess.CREATE_NO_WINDOW, "startupinfo": si}
+
     def start(self, config: dict, on_log: Callable[[str], None], on_exit: Callable[[int], None]) -> None:
         exe = config.get("tailscale_path", "").strip()
         if not exe or not os.path.isfile(exe):
@@ -124,7 +133,7 @@ class TailscaleProvider(TransportProvider):
         # 关键参数：--accept-dns=false 确保不抢占 FlClash / Clash Verge 的 DNS 解析
         cmd = [exe, "up", "--accept-dns=false", "--accept-routes=false", "--unattended"]
         on_log(f"[Tailscale] 安全启动（不接管DNS/代理）: {' '.join(cmd)}\n")
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15, **self._hidden_kwargs())
         if res.stdout:
             on_log(res.stdout + "\n")
         if res.stderr:
@@ -144,7 +153,7 @@ class TailscaleProvider(TransportProvider):
         if not exe or not os.path.isfile(exe):
             return "未安装"
         try:
-            res = subprocess.run([exe, "ip", "-4"], capture_output=True, text=True, timeout=3)
+            res = subprocess.run([exe, "ip", "-4"], capture_output=True, text=True, timeout=3, **self._hidden_kwargs())
             ip = res.stdout.strip().splitlines()[0] if res.stdout.strip() else ""
             return ip or "未连接"
         except Exception:

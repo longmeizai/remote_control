@@ -31,6 +31,7 @@ def list_gpus() -> list[str]:
             text=True,
             encoding="utf-8",
             errors="replace",
+            creationflags=subprocess.CREATE_NO_WINDOW,
             timeout=5,
         )
         return [line.strip() for line in res.stdout.splitlines() if line.strip()]
