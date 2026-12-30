@@ -125,7 +125,9 @@ if (-not [string]::IsNullOrWhiteSpace($GitHubRepo)) {
     $candidates = @(
         $zipUrl,
         "https://gh-proxy.com/$zipUrl",
-        "https://ghproxy.net/$zipUrl"
+        "https://ghproxy.net/$zipUrl",
+        "https://gh-proxy.org/$zipUrl",
+        "https://hk.gh-proxy.com/$zipUrl"
     )
     $downloaded = $false
     $curlExe = (Get-Command curl.exe -ErrorAction SilentlyContinue).Source

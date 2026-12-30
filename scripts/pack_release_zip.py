@@ -70,6 +70,7 @@ def build_zips() -> tuple[Path, Path]:
         "my_remote_hub.py",
         "core",
         "scripts",
+        "docs",
     ]
 
     full_items = code_items + [
