@@ -234,9 +234,11 @@ if (Test-Path -LiteralPath $nestedRd) {
 
 # 4. Restart Tray Guardian & Refresh Scheduled Task + Desktop Shortcut if Admin
 Write-Host "[3/4] Refreshing MyRemoteHub Tray Guardian & Autostart..." -ForegroundColor Yellow
+Stop-ScheduledTask -TaskName "MyRemoteHub_AutoStart" -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match "my_remote_hub\.py" } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
 }
+Get-Process -Name "pythonw" -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -match "MyRemoteHub" } | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 1
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
