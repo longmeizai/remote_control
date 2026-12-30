@@ -1,0 +1,20 @@
+# ==============================================================================
+# FlClash / Clash Verge 零冲突共存规则片段（防止代理劫持远控直连流量）
+# 用法：在 FlClash / Clash Verge 的「覆写(Override) / 扩展配置」中合并以下字段
+# ==============================================================================
+
+# 1. TUN 模式排除远控虚拟内网网段（核心：不让代理抢占 EasyTier & Tailscale 流量）
+tun:
+  route-exclude-address:
+    - 10.144.144.0/24     # EasyTier 私有虚拟内网
+    - 100.64.0.0/10       # Tailscale 私有虚拟内网
+
+# 2. 分流规则前置放行（全部 DIRECT 直连，不走代理节点）
+prepend-rules:
+  - IP-CIDR,10.144.144.0/24,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,easytier.cn,DIRECT
+  - DOMAIN-SUFFIX,easytier.top,DIRECT
+  - DOMAIN-SUFFIX,tailscale.com,DIRECT
+  - DOMAIN-SUFFIX,tailscale.io,DIRECT
+  - DOMAIN-SUFFIX,ts.net,DIRECT

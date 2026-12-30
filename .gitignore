@@ -1,0 +1,16 @@
+# Personal config & secrets (NEVER push to GitHub)
+config.json
+*.bak
+*.log
+
+# Large third-party binaries & APKs (installed once via Full ZIP)
+bin/
+android_apks/
+backup_flclash/
+backup_update/
+发布包/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
