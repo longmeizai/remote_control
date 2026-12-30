@@ -121,17 +121,51 @@ if (-not [string]::IsNullOrWhiteSpace($GitHubRepo)) {
     New-Item -ItemType Directory -Path $tempDownloadDir -Force | Out-Null
     $zipFile = Join-Path $tempDownloadDir "repo.zip"
 
-    Write-Host "[1/4] Downloading latest code from GitHub: $zipUrl" -ForegroundColor Yellow
+    Write-Host "[1/4] Downloading latest code from GitHub (auto multi-mirror fallback)..." -ForegroundColor Yellow
+    $candidates = @(
+        $zipUrl,
+        "https://gh-proxy.com/$zipUrl",
+        "https://ghproxy.net/$zipUrl"
+    )
+    $downloaded = $false
+    $curlExe = (Get-Command curl.exe -ErrorAction SilentlyContinue).Source
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+    foreach ($candUrl in $candidates) {
+        Write-Host "  Trying: $candUrl" -ForegroundColor DarkGray
+        Remove-Item -LiteralPath $zipFile -Force -ErrorAction SilentlyContinue
+        try {
+            if ($curlExe) {
+                & $curlExe -fsSL --connect-timeout 8 --max-time 25 -o $zipFile $candUrl 2>$null
+            } else {
+                Invoke-WebRequest -Uri $candUrl -OutFile $zipFile -UseBasicParsing -TimeoutSec 20
+            }
+            if ((Test-Path -LiteralPath $zipFile) -and ((Get-Item -LiteralPath $zipFile).Length -gt 1024)) {
+                $hdr = [System.IO.File]::ReadAllBytes($zipFile)
+                if ($hdr.Length -ge 2 -and $hdr[0] -eq 0x50 -and $hdr[1] -eq 0x4B) {
+                    $downloaded = $true
+                    Write-Host "  [OK] Downloaded via: $candUrl ($($hdr.Length) bytes)" -ForegroundColor Green
+                    break
+                }
+            }
+        } catch {}
+    }
+
+    if (-not $downloaded) {
+        Write-Host "[ERR] Failed to download from GitHub and all mirrors. Check network/proxy or use offline patch ZIP." -ForegroundColor Red
+        Remove-Item -LiteralPath $tempDownloadDir -Recurse -Force -ErrorAction SilentlyContinue
+        Read-Host "Press Enter to close"
+        exit 1
+    }
+
     try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -Uri $zipUrl -OutFile $zipFile -UseBasicParsing -TimeoutSec 30
         Expand-Archive -Path $zipFile -DestinationPath $tempDownloadDir -Force
         $extracted = Get-ChildItem -LiteralPath $tempDownloadDir | Where-Object { $_.PSIsContainer } | Select-Object -First 1
         if (-not $extracted) { throw "Archive extracted empty." }
         $SyncRoot = $extracted.FullName
-        Write-Host "[OK] Downloaded and extracted to temp staging dir." -ForegroundColor Green
+        Write-Host "[OK] Extracted to temp staging dir." -ForegroundColor Green
     } catch {
-        Write-Host "[ERR] Failed to download from GitHub: $_" -ForegroundColor Red
+        Write-Host "[ERR] Failed to extract downloaded archive: $_" -ForegroundColor Red
         Remove-Item -LiteralPath $tempDownloadDir -Recurse -Force -ErrorAction SilentlyContinue
         Read-Host "Press Enter to close"
         exit 1
